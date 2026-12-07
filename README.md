@@ -2,7 +2,7 @@
 
 A cross-modality quantum circuit compiler, lookahead qubit router, and noise-aware simulator comparing Superconducting, Trapped-Ion, and Neutral-Atom architectures.
 
-[Live Demo](https://qroute.saaryan.com) · [Architecture](#architecture) · [Evaluation](#evaluation)
+[Live Demo](https://qroute.saaryan.com) · [Demo Circuits](#demo-circuits) · [Architecture](#architecture) · [Evaluation](#evaluation)
 
 ## Overview
 
@@ -20,6 +20,91 @@ Quantum processors across physical modalities exhibit fundamentally opposing arc
 - **Cross-Modality 16-Qubit Hardware Models:** Compares **Superconducting (16q)** (`sc_16`, 4×4 sparse brickwork, native `CX` + `RZ/SX/X` with zero-duration virtual-Z), **Trapped-Ion (16q)** (`ion_16`, $K_{16}$ all-to-all, native `RZZ` + `RX/RY/RZ`), and **Neutral-Atom (16q)** (`na_16`, 4×4 Rydberg blockade array, native `CZ` + `RX/RY/RZ`).
 - **Parallel DAG Noise & Runtime Simulator:** ASAP parallel DAG scheduler computing critical-path execution time, per-qubit idle windows, $T_1/T_2$ relaxation/dephasing fidelity, gate error fidelity, and readout ESP.
 - **Swiss-Grid EDA Workbench:** Two-row precision interface featuring preset circuits (`5q QFT`, `10q GHZ`, `6q QAOA`, `4q Grover`), an inline OpenQASM 2.0 editor, flat thermal SVG SWAP edge heatmaps with link tooltips, native OpenQASM inspection modals, and a live cross-modality metrics comparison table.
+
+## Demo Circuits
+
+Paste any of these into the OpenQASM editor on the [live demo](https://qroute.saaryan.com), then flip between **Greedy** and **Lookahead (SABRE)**. The same files live in [`examples/demo/`](examples/demo/). Suggested order: GHZ chain, GHZ star, QFT, then Bernstein–Vazirani as a bonus.
+
+SWAP counts below come from the default pipeline (seed 42) and read as Greedy → SABRE.
+
+| Circuit | What it shows | Superconducting `sc_16` | Neutral-Atom `na_16` | Trapped-Ion `ion_16` |
+| :--- | :--- | :---: | :---: | :---: |
+| GHZ chain (5q) | Nearest-neighbor chain; SABRE finds a layout that needs no SWAPs | 5 → 0 | 1 → 0 | 0 → 0 |
+| GHZ star (5q) | One hub qubit talks to all others, which forces SWAPs on sparse grids | 2 → 1 | 0 → 0 | 0 → 0 |
+| QFT (5q) | All-to-all controlled phases, the worst case for routing; ions are unaffected | 15 → 6 | 7 → 1 | 0 → 0 |
+| Bernstein–Vazirani `1011` | Recovers the hidden string 1011 in one query | 1 → 1 | 0 → 0 | 0 → 0 |
+
+### 1. GHZ chain
+
+```qasm
+OPENQASM 2.0;
+include "qelib1.inc";
+qreg q[5];
+h q[0];
+cx q[0],q[1];
+cx q[1],q[2];
+cx q[2],q[3];
+cx q[3],q[4];
+```
+
+### 2. GHZ star
+
+```qasm
+OPENQASM 2.0;
+include "qelib1.inc";
+qreg q[5];
+h q[0];
+cx q[0],q[1];
+cx q[0],q[2];
+cx q[0],q[3];
+cx q[0],q[4];
+```
+
+### 3. QFT (5q)
+
+```qasm
+OPENQASM 2.0;
+include "qelib1.inc";
+qreg q[5];
+h q[4];
+cp(pi/2) q[4],q[3];
+h q[3];
+cp(pi/4) q[4],q[2];
+cp(pi/2) q[3],q[2];
+h q[2];
+cp(pi/8) q[4],q[1];
+cp(pi/4) q[3],q[1];
+cp(pi/2) q[2],q[1];
+h q[1];
+cp(pi/16) q[4],q[0];
+cp(pi/8) q[3],q[0];
+cp(pi/4) q[2],q[0];
+cp(pi/2) q[1],q[0];
+h q[0];
+swap q[0],q[4];
+swap q[1],q[3];
+```
+
+### 4. Bernstein–Vazirani, secret `1011`
+
+```qasm
+OPENQASM 2.0;
+include "qelib1.inc";
+qreg q[5];
+x q[4];
+h q[0];
+h q[1];
+h q[2];
+h q[3];
+h q[4];
+cx q[0],q[4];
+cx q[1],q[4];
+cx q[3],q[4];
+h q[0];
+h q[1];
+h q[2];
+h q[3];
+```
 
 ## Architecture
 
