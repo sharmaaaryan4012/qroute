@@ -5,10 +5,39 @@
   --font-mono: var(--font-ibm-plex-mono);
 }
 
+/*
+ * QRoute palette: matte charcoal with light ink. Color is reserved for data:
+ * amber to red for SWAP traffic, green for the best estimated fidelity.
+ * Selection is shown by a filled light chip, never by color alone.
+ */
+@theme {
+  --color-canvas: #0b0c0e;
+  --color-panel: #111317;
+  --color-well: #0e1014;
+  --color-raise: #181b20;
+  --color-line: #23262c;
+  --color-line-strong: #3a3f4a;
+  --color-ink: #e6e8ec;
+  --color-muted: #8f97a3;
+  --color-faint: #7d8591;
+  --color-heat-1: #d9a406;
+  --color-heat-2: #ea6a0c;
+  --color-heat-3: #dc2626;
+  --color-best: #3cbf6e;
+  --color-alert: #f08080;
+  --color-alert-line: #5c2328;
+  --color-alert-bg: #191012;
+
+  --radius-xs: 2px;
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+}
+
 html,
 body {
-  background-color: #0b0c0e;
-  color: #e6e8ec;
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
   max-width: 100%;
   overflow-x: hidden;
 }
@@ -17,6 +46,26 @@ html {
   /* Stop iOS from inflating text when the phone rotates to landscape. */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  scrollbar-color: var(--color-line-strong) var(--color-canvas);
+}
+
+::selection {
+  background: #2c3340;
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+textarea {
+  caret-color: var(--color-heat-1);
+}
+
+a {
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
 }
 
 button,
@@ -25,4 +74,14 @@ a,
   /* No double-tap zoom on controls and no grey flash on tap. */
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

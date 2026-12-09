@@ -1,1 +1,1 @@
-QRoute compiling a 5-qubit QFT onto superconducting, trapped-ion and neutral-atom hardware
+QRoute compiling a 5-qubit QFT onto superconducting, trapped-ion and neutral-atom chips, with circuit and router controls and a color key for SWAP traffic

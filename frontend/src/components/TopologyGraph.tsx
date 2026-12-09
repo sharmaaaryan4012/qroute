@@ -25,11 +25,12 @@ const PAD_X = 36;
 const PAD_Y = 30;
 
 function getSwapEdgeColor(swaps: number, maxSwaps: number): string {
-  if (swaps <= 0 || maxSwaps <= 0) return "#23262c";
+  if (swaps <= 0 || maxSwaps <= 0) return "#2a2e36";
   const ratio = swaps / maxSwaps;
-  if (ratio >= 0.67) return "#dc2626"; // vermilion
-  if (ratio >= 0.34) return "#ea580c"; // burnt orange
-  return "#d97706"; // amber
+  // Same three steps as the key above the maps (MapKey).
+  if (ratio >= 0.67) return "#dc2626";
+  if (ratio >= 0.34) return "#ea6a0c";
+  return "#d9a406";
 }
 
 function getSwapStrokeWidth(swaps: number, maxSwaps: number, isAllToAll: boolean): number {
@@ -96,23 +97,44 @@ function normalizePositions(
   return mapped;
 }
 
-export function TopologySkeleton({ title }: { title: string }) {
+/** Display names, shared by the cards, the skeletons and the results table. */
+export const HARDWARE_NAMES: Record<string, string> = {
+  sc_16: "Superconducting",
+  ion_16: "Trapped-ion",
+  na_16: "Neutral-atom",
+};
+
+/** One plain line per chip, from the hardware facts in the write-up. */
+export const HARDWARE_NOTES: Record<string, string> = {
+  sc_16: "Fastest gates, fewest links",
+  ion_16: "Every pair linked, slowest gates",
+  na_16: "Neighbors and diagonals linked",
+};
+
+export function TopologySkeleton({ id }: { id: string }) {
+  const title = HARDWARE_NAMES[id] ?? id;
+  const note = HARDWARE_NOTES[id];
   return (
-    <div className="flex flex-col bg-[#111317] min-w-0">
-      <div className="flex items-center justify-between gap-2 border-b border-[#23262c] px-4 py-2.5">
-        <span className="text-xs font-semibold text-[#e6e8ec]">{title}</span>
-        <div className="h-3 w-28 bg-[#1a1d24] animate-pulse" />
+    <div className="flex flex-col bg-panel min-w-0">
+      <div className="flex items-start justify-between gap-2 border-b border-line px-4 py-3">
+        <div className="min-w-0">
+          <span className="block text-sm font-semibold text-ink">
+            {title} <span className="font-normal text-muted">16 qubits</span>
+          </span>
+          {note && <span className="block text-[13px] text-muted">{note}</span>}
+        </div>
+        <div className="mt-1 h-3 w-16 bg-[#1a1d24] animate-pulse" />
       </div>
-      <div className="h-56 bg-[#0b0c0e] p-4 flex flex-col justify-between">
+      <div className="h-56 bg-canvas p-4 flex flex-col justify-between">
         <div className="grid grid-cols-4 gap-4 my-auto px-6">
           {Array.from({ length: 16 }).map((_, idx) => (
             <div key={idx} className="mx-auto h-4 w-4 bg-[#1a1d24] animate-pulse" />
           ))}
         </div>
       </div>
-      <div className="flex items-center justify-between border-t border-[#23262c] px-4 py-2">
+      <div className="flex items-center justify-between border-t border-line px-4 py-2.5">
         <div className="h-3 w-32 bg-[#1a1d24] animate-pulse" />
-        <div className="h-6 w-28 bg-[#1a1d24] animate-pulse" />
+        <div className="h-8 w-32 bg-[#1a1d24] animate-pulse" />
       </div>
     </div>
   );
@@ -177,24 +199,30 @@ export function TopologyCard({ profile, result, isLoading }: TopologyCardProps) 
 
   return (
     <>
-      <div className="flex flex-col bg-[#111317] min-w-0">
-        {/* Card Header: Crisp typographic metadata, zero pill badges */}
-        <div className="flex items-center justify-between gap-2 border-b border-[#23262c] px-4 py-2.5">
-          <h2 className="text-xs font-semibold tracking-tight text-[#e6e8ec] truncate">
-            {profile.name}
-          </h2>
-          <div className="shrink-0 font-mono text-[11px] uppercase tracking-wider tabular-nums text-[#7d8590]">
-            <span>2Q: {native2q}</span>
-            <span className="mx-1.5 text-[#343944]">/</span>
-            <span className={swapCount > 0 ? "text-[#e6e8ec]" : "text-[#7d8590]"}>
-              SWAPS: {result ? swapCount : "--"}
+      <div className="flex flex-col bg-panel min-w-0">
+        <div className="flex items-start justify-between gap-3 border-b border-line px-4 py-3">
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold tracking-tight text-ink truncate">
+              {HARDWARE_NAMES[profile.id] ?? profile.name}{" "}
+              <span className="font-normal text-muted">{profile.num_qubits} qubits</span>
+            </h2>
+            {HARDWARE_NOTES[profile.id] && (
+              <p className="text-[13px] text-muted">{HARDWARE_NOTES[profile.id]}</p>
+            )}
+          </div>
+          <div className="shrink-0 text-right">
+            <span className="block font-mono text-sm tabular-nums text-ink">
+              {result ? `${swapCount} ${swapCount === 1 ? "SWAP" : "SWAPs"}` : "--"}
+            </span>
+            <span className="block text-[13px] text-muted">
+              <span className="font-mono">{native2q}</span> gates
             </span>
           </div>
         </div>
 
         {/* SVG Coupling Graph Canvas */}
         <div
-          className="relative flex-1 bg-[#0b0c0e] p-2 overflow-hidden"
+          className="relative flex-1 bg-canvas p-2 overflow-hidden"
           onClick={() => setHoveredEdge(null)}
         >
           {isLoading && !result ? (
@@ -323,7 +351,7 @@ export function TopologyCard({ profile, result, isLoading }: TopologyCardProps) 
                     <circle
                       r={9}
                       fill={isActive ? "#e6e8ec" : "#1a1d24"}
-                      stroke={isActive ? "#e6e8ec" : "#2a2f3a"}
+                      stroke={isActive ? "#e6e8ec" : "#3a3f4a"}
                       strokeWidth={1}
                     />
                     <text
@@ -331,7 +359,7 @@ export function TopologyCard({ profile, result, isLoading }: TopologyCardProps) 
                       dominantBaseline="central"
                       style={{ fontVariantNumeric: "tabular-nums" }}
                       className={`font-mono text-[9px] font-semibold pointer-events-none ${
-                        isActive ? "fill-[#0b0c0e]" : "fill-[#525866]"
+                        isActive ? "fill-[#0b0c0e]" : "fill-[#7a818d]"
                       }`}
                     >
                       {q}
@@ -343,20 +371,15 @@ export function TopologyCard({ profile, result, isLoading }: TopologyCardProps) 
           )}
 
           {isRefreshing && (
-            <span className="pointer-events-none absolute left-3 top-2 font-mono text-[10px] uppercase tracking-wider text-[#7d8590]">
-              Compiling...
-            </span>
-          )}
-          {result && !isRefreshing && !hoveredEdge && (
-            <span className="hidden pointer-coarse:block pointer-events-none absolute left-3 top-2 font-mono text-[10px] uppercase tracking-wider text-[#525866]">
-              Tap a link to inspect
+            <span className="pointer-events-none absolute left-3 top-2 text-xs text-muted">
+              Compiling
             </span>
           )}
 
           {/* Edge Hover Tooltip */}
           {hoveredEdge && (
             <div
-              className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-full rounded-[2px] border border-[#343944] bg-[#111317] px-2 py-1 font-mono text-[11px] tabular-nums text-[#e6e8ec] whitespace-nowrap"
+              className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-full rounded-xs border border-line-strong bg-panel px-2 py-1 text-xs tabular-nums text-ink whitespace-nowrap"
               style={{
                 // Keep the ~180px tooltip inside the card on narrow phones.
                 left: `${Math.min(
@@ -366,12 +389,12 @@ export function TopologyCard({ profile, result, isLoading }: TopologyCardProps) 
                 top: `${Math.max(32, hoveredEdge.y - 6)}px`,
               }}
             >
-              Link (q{hoveredEdge.qA} ↔ q{hoveredEdge.qB}):{" "}
+              Link q{hoveredEdge.qA} to q{hoveredEdge.qB}:{" "}
               <span
                 className={
                   hoveredEdge.swaps > 0
-                    ? "text-[#d97706] font-semibold"
-                    : "text-[#7d8590]"
+                    ? "text-heat-1 font-semibold"
+                    : "text-muted"
                 }
               >
                 {hoveredEdge.swaps} {hoveredEdge.swaps === 1 ? "SWAP" : "SWAPs"}
@@ -381,17 +404,17 @@ export function TopologyCard({ profile, result, isLoading }: TopologyCardProps) 
         </div>
 
         {/* Card Footer */}
-        <div className="flex items-center justify-between gap-2 border-t border-[#23262c] px-4 py-2 bg-[#111317]">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-[11px] uppercase tracking-wider tabular-nums text-[#7d8590]">
+        <div className="flex items-center justify-between gap-2 border-t border-line px-4 py-2.5 bg-panel">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-[13px] text-muted">
             <span>
-              ACTIVE{" "}
-              <span className="text-[#e6e8ec]">
+              Qubits used{" "}
+              <span className="font-mono tabular-nums text-ink">
                 {result ? `${activeSet.size}/${profile.num_qubits}` : `--/${profile.num_qubits}`}
               </span>
             </span>
             <span>
-              ESP{" "}
-              <span className="text-[#e6e8ec]">
+              Fidelity{" "}
+              <span className="font-mono tabular-nums text-ink">
                 {result
                   ? `${(result.noise_estimate.estimated_fidelity * 100).toFixed(1)}%`
                   : "--"}
@@ -403,9 +426,9 @@ export function TopologyCard({ profile, result, isLoading }: TopologyCardProps) 
             type="button"
             disabled={!result?.compiled_qasm}
             onClick={() => setShowQasmModal(true)}
-            className="shrink-0 pointer-coarse:min-h-10 rounded-[2px] border border-[#23262c] bg-[#0b0c0e] px-2.5 py-1 font-mono text-[11px] text-[#e6e8ec] hover:bg-[#181b20] hover:border-[#343944] transition-colors cursor-pointer disabled:opacity-40"
+            className="inline-flex min-h-10 shrink-0 items-center rounded-xs border border-line-strong bg-well px-3 text-[13px] text-ink hover:border-muted hover:bg-raise transition-colors cursor-pointer disabled:cursor-default disabled:opacity-40"
           >
-            View Native QASM
+            Native code
           </button>
         </div>
       </div>
@@ -415,35 +438,35 @@ export function TopologyCard({ profile, result, isLoading }: TopologyCardProps) 
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={`${profile.name} / Native OpenQASM 2.0`}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b0c0e]/85 p-3 sm:p-4 overscroll-contain"
+          aria-label={`${HARDWARE_NAMES[profile.id] ?? profile.name}: native OpenQASM 2.0`}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/85 p-3 sm:p-4 overscroll-contain"
           onClick={() => setShowQasmModal(false)}
         >
           <div
-            className="flex w-full max-w-2xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2rem)] flex-col border border-[#23262c] bg-[#111317] overflow-hidden"
+            className="flex w-full max-w-2xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2rem)] flex-col border border-line-strong bg-panel overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#23262c] px-4 py-3">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <h3 className="text-sm font-semibold text-[#e6e8ec] truncate">
-                  {profile.name} / Native OpenQASM 2.0
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+              <div className="min-w-0">
+                <h3 className="text-sm font-semibold text-ink truncate">
+                  {HARDWARE_NAMES[profile.id] ?? profile.name}: native OpenQASM 2.0
                 </h3>
-                <span className="shrink-0 font-mono text-[11px] uppercase tracking-wider text-[#7d8590]">
-                  2Q: {native2q}
+                <span className="block text-[13px] text-muted">
+                  Two-qubit gates compiled to <span className="font-mono">{native2q}</span>
                 </span>
               </div>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={handleCopy}
-                  className="pointer-coarse:min-h-10 rounded-[2px] border border-[#23262c] bg-[#0b0c0e] px-2.5 py-1 font-mono text-xs text-[#e6e8ec] hover:bg-[#181b20] hover:border-[#343944] cursor-pointer"
+                  className="inline-flex min-h-10 items-center rounded-xs border border-line-strong bg-well px-3 text-[13px] text-ink hover:border-muted hover:bg-raise cursor-pointer"
                 >
-                  {copied ? "Copied!" : "Copy QASM"}
+                  {copied ? "Copied" : "Copy code"}
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowQasmModal(false)}
-                  className="pointer-coarse:min-h-10 rounded-[2px] border border-[#23262c] bg-[#0b0c0e] px-2.5 py-1 font-mono text-xs text-[#e6e8ec] hover:bg-[#181b20] hover:border-[#343944] cursor-pointer"
+                  className="inline-flex min-h-10 items-center rounded-xs border border-line-strong bg-well px-3 text-[13px] text-ink hover:border-muted hover:bg-raise cursor-pointer"
                 >
                   Close
                 </button>
@@ -451,13 +474,13 @@ export function TopologyCard({ profile, result, isLoading }: TopologyCardProps) 
             </div>
 
             <div className="flex min-h-0 flex-1 flex-col p-3 sm:p-4">
-              <div className="mb-2.5 flex flex-wrap items-center gap-4 font-mono text-[11px] uppercase tracking-wider tabular-nums text-[#7d8590]">
-                <span>DEPTH: {result.compiled_stats.depth}</span>
-                <span>1Q: {result.compiled_stats.single_qubit_gates}</span>
-                <span>2Q: {result.compiled_stats.two_qubit_gates}</span>
-                <span>SWAPS: {result.swap_count}</span>
+              <div className="mb-2.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-muted">
+                <span>Depth <span className="font-mono tabular-nums text-ink">{result.compiled_stats.depth}</span></span>
+                <span>One-qubit gates <span className="font-mono tabular-nums text-ink">{result.compiled_stats.single_qubit_gates}</span></span>
+                <span>Two-qubit gates <span className="font-mono tabular-nums text-ink">{result.compiled_stats.two_qubit_gates}</span></span>
+                <span>SWAPs <span className="font-mono tabular-nums text-ink">{result.swap_count}</span></span>
               </div>
-              <pre className="min-h-0 flex-1 sm:max-h-96 overflow-auto overscroll-contain border border-[#23262c] bg-[#0b0c0e] p-3 font-mono text-xs leading-relaxed text-[#e6e8ec] tabular-nums">
+              <pre className="min-h-0 flex-1 sm:max-h-96 overflow-auto overscroll-contain border border-line bg-canvas p-3 font-mono text-xs leading-relaxed text-ink tabular-nums">
                 {result.compiled_qasm}
               </pre>
             </div>

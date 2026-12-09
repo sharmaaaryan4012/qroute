@@ -49,7 +49,10 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://qroute.saaryan.com"),
-  title: "QRoute by Aaryan Sharma | Cross-Modality Quantum Circuit Compiler",
+  title: {
+    default: "QRoute by Aaryan Sharma | Cross-Modality Quantum Circuit Compiler",
+    template: "%s | QRoute",
+  },
   description:
     "Precision cross-modality quantum circuit compiler and noise-aware simulator comparing Superconducting, Trapped-Ion, and Neutral-Atom architectures.",
   authors: [{ name: "Aaryan Sharma", url: "https://www.saaryan.com" }],
@@ -79,7 +82,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${ibmPlexSans.variable} ${ibmPlexMono.variable} dark h-full antialiased`}
     >
-      <body className="min-h-full bg-[#0b0c0e] text-[#e6e8ec] font-sans overflow-x-hidden selection:bg-[#23262c] selection:text-[#e6e8ec]">
+      <body className="min-h-full bg-canvas text-ink font-sans overflow-x-hidden">
         <script
           id="schema-software-application"
           type="application/ld+json"

@@ -1,27 +1,34 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
+
+export const metadata: Metadata = {
+  title: "Page not found",
+  description: "This page does not exist on QRoute. Go back to the compiler workbench.",
+};
 
 export default function NotFound() {
   return (
-    <main className="min-h-screen bg-[#0b0c0e] text-[#e6e8ec] flex items-center justify-center px-4">
-      <div className="w-full max-w-md border border-[#23262c] bg-[#111317] p-8">
-        <div className="mb-4 font-mono text-[11px] uppercase tracking-wider text-[#7d8590]">
-          ERROR 404 / ROUTE NOT FOUND
-        </div>
-        <h1 className="text-lg font-semibold tracking-tight text-[#e6e8ec]">
-          Qubit Route Unreachable
-        </h1>
-        <p className="mt-2 text-sm text-[#7d8590] leading-relaxed">
-          The requested path does not exist inside the QRoute compiler workspace.
-        </p>
-        <div className="mt-6 pt-4 border-t border-[#23262c]">
+    <div className="flex min-h-screen flex-col bg-canvas text-ink overflow-x-hidden">
+      <SiteHeader />
+      <main className="mx-auto flex w-full max-w-7xl flex-1 items-center px-4 py-16 sm:px-6 lg:px-8">
+        <div className="max-w-md">
+          <p className="font-mono text-sm tabular-nums text-muted">404</p>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-ink">
+            No route to this page
+          </h1>
+          <p className="mt-3 text-[15px] leading-relaxed text-muted">
+            The address does not match any page on QRoute. The workbench is one click away.
+          </p>
           <Link
             href="/"
-            className="inline-flex items-center justify-center rounded-[2px] border border-[#23262c] bg-[#0b0c0e] px-3.5 py-2 font-mono text-xs text-[#e6e8ec] hover:bg-[#181b20] hover:border-[#343944] transition-colors"
+            className="mt-6 inline-flex min-h-11 items-center rounded-xs border border-ink bg-ink px-4 text-sm font-semibold text-canvas transition-colors hover:bg-[#f1f2f4]"
           >
-            Return to QRoute Compiler
+            Open the workbench
           </Link>
         </div>
-      </div>
-    </main>
+      </main>
+      <SiteFooter />
+    </div>
   );
 }

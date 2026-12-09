@@ -1,8 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CircuitControls } from "@/components/CircuitControls";
+import { CircuitControls, presetLabel } from "@/components/CircuitControls";
+import { HowItWorks } from "@/components/HowItWorks";
+import { IntroLayout } from "@/components/Intro";
+import { MapKey } from "@/components/MapKey";
 import { MetricsTable } from "@/components/MetricsTable";
+import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
 import { TopologyCard, TopologySkeleton } from "@/components/TopologyGraph";
 import { WarmupScreen } from "@/components/WarmupScreen";
 import {
@@ -45,12 +49,6 @@ type RetryAction =
 
 /** Ping while the page is on screen so the free server does not fall asleep mid-demo. */
 const KEEP_ALIVE_MS = 4 * 60_000;
-
-const SKELETON_TITLES: Record<string, string> = {
-  sc_16: "Superconducting (16q)",
-  ion_16: "Trapped-Ion (16q)",
-  na_16: "Neutral-Atom (16q)",
-};
 
 export default function QRouteDashboard() {
   const warmup = useBackendWarmup();
@@ -116,21 +114,21 @@ export default function QRouteDashboard() {
             Promise.all([
               compareCircuitAcrossModalities(sourceQasm, "lookahead"),
               compareCircuitAcrossModalities(sourceQasm, "greedy"),
-            ])
+            ]),
           );
           setComparison(lookaheadRes);
           setCompileDurationMs(sumPassTimings(lookaheadRes.results));
           setGreedyBaseline(
-            Object.fromEntries(greedyRes.results.map((entry) => [entry.hardware_id, entry]))
+            Object.fromEntries(greedyRes.results.map((entry) => [entry.hardware_id, entry])),
           );
         } else {
           const greedyRes = await withWake(() =>
-            compareCircuitAcrossModalities(sourceQasm, "greedy")
+            compareCircuitAcrossModalities(sourceQasm, "greedy"),
           );
           setComparison(greedyRes);
           setCompileDurationMs(sumPassTimings(greedyRes.results));
           setGreedyBaseline(
-            Object.fromEntries(greedyRes.results.map((entry) => [entry.hardware_id, entry]))
+            Object.fromEntries(greedyRes.results.map((entry) => [entry.hardware_id, entry])),
           );
         }
       } catch (err) {
@@ -141,7 +139,7 @@ export default function QRouteDashboard() {
         setIsCompiling(false);
       }
     },
-    [withWake]
+    [withWake],
   );
 
   // Once /health answers, fetch /benchmarks + /hardware and auto-compile qft_5 with lookahead
@@ -153,7 +151,7 @@ export default function QRouteDashboard() {
       retryRef.current = { kind: "init" };
       try {
         const [hwList, benchList] = await withWake(() =>
-          Promise.all([fetchHardwareProfiles(), fetchBenchmarks()])
+          Promise.all([fetchHardwareProfiles(), fetchBenchmarks()]),
         );
         if (cancelled) return;
 
@@ -171,9 +169,7 @@ export default function QRouteDashboard() {
       } catch (err) {
         if (!cancelled) {
           const message =
-            err instanceof Error
-              ? err.message
-              : "Failed to connect to QRoute backend.";
+            err instanceof Error ? err.message : "Failed to connect to QRoute backend.";
           setCanRetry(true);
           setError(message);
           setIsCompiling(false);
@@ -280,67 +276,88 @@ export default function QRouteDashboard() {
     }
   };
 
-  const targetProfiles = TARGET_HARDWARE_IDS.map((id) =>
-    profiles.find((p) => p.id === id)
-  ).filter((p): p is HardwareProfile => Boolean(p));
+  const targetProfiles = TARGET_HARDWARE_IDS.map((id) => profiles.find((p) => p.id === id)).filter(
+    (p): p is HardwareProfile => Boolean(p),
+  );
 
   const resultsById = Object.fromEntries(
-    (comparison?.results ?? []).map((entry) => [entry.hardware_id, entry])
+    (comparison?.results ?? []).map((entry) => [entry.hardware_id, entry]),
   );
 
   if (!backendReady) {
     return <WarmupScreen warmup={warmup} />;
   }
 
+  const circuitName = presetLabel(activePresetId) ?? "Your circuit";
+  const status = isWaking
+    ? "Waking the compiler server"
+    : isCompiling
+      ? `Compiling ${circuitName}`
+      : error
+        ? "Not compiled"
+        : compileDurationMs !== null
+          ? `${circuitName} compiled on the server in ${compileDurationMs.toFixed(1)} ms`
+          : "Ready";
+
   return (
-    <div className="min-h-screen bg-[#0b0c0e] text-[#e6e8ec] px-3 py-3 sm:px-6 sm:py-4 lg:px-8 overflow-x-hidden">
-      {/* Unified Swiss-Grid Instrument Frame */}
-      <div className="mx-auto max-w-7xl border border-[#23262c] bg-[#111317] divide-y divide-[#23262c]">
-        {/* Top Control Bar */}
-        <CircuitControls
-          benchmarks={benchmarks}
-          activePresetId={activePresetId}
-          strategy={strategy}
-          qasm={qasm}
-          isCompiling={isCompiling}
-          isWaking={isWaking}
-          compileDurationMs={compileDurationMs}
-          error={error}
-          onResetDefault={handleResetDefault}
-          onSelectPreset={handleSelectPreset}
-          onChangeStrategy={handleChangeStrategy}
-          onChangeQasm={handleChangeQasm}
-          onCompileQasm={handleCompileCustom}
-          onRetry={canRetry ? handleRetry : undefined}
+    <div className="min-h-screen bg-canvas text-ink overflow-x-hidden">
+      <SiteHeader status={status} onHome={handleResetDefault} />
+
+      <main className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
+        <IntroLayout
+          workbench={
+            <section
+              aria-label="Compiler workbench"
+              className="border border-line bg-panel divide-y divide-line"
+            >
+              <p aria-live="polite" className="px-4 py-2.5 text-[13px] text-muted sm:hidden">
+                {status}
+              </p>
+              <CircuitControls
+                benchmarks={benchmarks}
+                activePresetId={activePresetId}
+                strategy={strategy}
+                qasm={qasm}
+                isCompiling={isCompiling}
+                isWaking={isWaking}
+                error={error}
+                onSelectPreset={handleSelectPreset}
+                onChangeStrategy={handleChangeStrategy}
+                onChangeQasm={handleChangeQasm}
+                onCompileQasm={handleCompileCustom}
+                onRetry={canRetry ? handleRetry : undefined}
+              />
+
+              <MapKey />
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-line">
+                {targetProfiles.length > 0
+                  ? targetProfiles.map((profile) => (
+                      <TopologyCard
+                        key={profile.id}
+                        profile={profile}
+                        result={resultsById[profile.id]}
+                        isLoading={isCompiling}
+                      />
+                    ))
+                  : TARGET_HARDWARE_IDS.map((id) => <TopologySkeleton key={id} id={id} />)}
+              </div>
+
+              <MetricsTable
+                inputStats={comparison?.input_stats ?? null}
+                results={comparison?.results ?? []}
+                greedyBaseline={greedyBaseline}
+                strategy={strategy}
+                isLoading={isCompiling}
+              />
+            </section>
+          }
         />
 
-        {/* Middle 3-Column Topology Grid */}
-        <main>
-          <section className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-[#23262c]">
-            {targetProfiles.length > 0
-              ? targetProfiles.map((profile) => (
-                  <TopologyCard
-                    key={profile.id}
-                    profile={profile}
-                    result={resultsById[profile.id]}
-                    isLoading={isCompiling}
-                  />
-                ))
-              : TARGET_HARDWARE_IDS.map((id) => (
-                  <TopologySkeleton key={id} title={SKELETON_TITLES[id]} />
-                ))}
-          </section>
-        </main>
+        <HowItWorks />
+      </main>
 
-        {/* Bottom Metrics Comparison Table */}
-        <MetricsTable
-          inputStats={comparison?.input_stats ?? null}
-          results={comparison?.results ?? []}
-          greedyBaseline={greedyBaseline}
-          strategy={strategy}
-          isLoading={isCompiling}
-        />
-      </div>
+      <SiteFooter />
     </div>
   );
 }

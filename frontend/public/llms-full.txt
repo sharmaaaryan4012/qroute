@@ -25,7 +25,7 @@ Category: quantum compiler, qubit routing, quantum hardware comparison, quantum 
 
 ## Workbench
 
-- Preset circuits: 5-qubit QFT, 10-qubit GHZ, 6-qubit QAOA, 4-qubit Grover
+- Preset circuits: 5-qubit QFT, 10-qubit GHZ, 6-qubit QAOA and 4-qubit Grover one tap away, plus eight more under "More circuits": 2-qubit Bell, 3-qubit Grover, 4-qubit adder, 4-qubit QFT, 5-qubit GHZ, 6-qubit QFT, 6-qubit VQE ansatz and 9-qubit GHZ chain
 - Inline OpenQASM 2.0 editor
 - Greedy versus lookahead routing toggle
 - Three coupling maps side by side with SWAP congestion heatmaps and link tooltips
