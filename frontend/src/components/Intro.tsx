@@ -1,32 +1,9 @@
 import type { ReactNode } from "react";
 
-/**
- * Plain-language opening above the workbench. Every figure here comes from
- * the README benchmark table and project-docs/QRoute.md; keep them in step.
- */
-const FIGURES = [
-  {
-    value: "59 to 78%",
-    text: "fewer SWAPs with lookahead routing than with greedy routing, on the superconducting chip, across the four starter circuits",
-  },
-  {
-    value: "49 of 49",
-    text: "tests confirm every compiled circuit still computes exactly what the original does",
-  },
-  {
-    value: "From scratch",
-    text: "every compiler pass is written in Python, NetworkX and NumPy, with no call to Qiskit's transpiler",
-  },
-];
-
-/**
- * The opening text, the sourced figures and the workbench share one grid: on
- * wide screens the figures sit beside the text; on phones they move below the
- * workbench so the controls stay near the top.
- */
+/** Plain-language opening above the workbench. */
 export function IntroLayout({ workbench }: { workbench: ReactNode }) {
   return (
-    <div className="grid gap-x-12 gap-y-7 pt-7 sm:pt-9 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)]">
+    <div className="grid gap-y-7 pt-7 sm:pt-9">
       <section aria-labelledby="intro-title" className="max-w-[36rem]">
         <h1
           id="intro-title"
@@ -45,19 +22,7 @@ export function IntroLayout({ workbench }: { workbench: ReactNode }) {
         </p>
       </section>
 
-      <dl
-        aria-label="Results"
-        className="order-last self-start divide-y divide-line border-y border-line lg:order-none"
-      >
-        {FIGURES.map((figure) => (
-          <div key={figure.value} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-4 py-3">
-            <dt className="text-sm font-semibold tabular-nums text-ink">{figure.value}</dt>
-            <dd className="text-sm leading-snug text-muted">{figure.text}</dd>
-          </div>
-        ))}
-      </dl>
-
-      <div className="min-w-0 lg:col-span-2">{workbench}</div>
+      <div className="min-w-0">{workbench}</div>
     </div>
   );
 }
